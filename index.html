@@ -1,0 +1,1088 @@
+<!DOCTYPE index.html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Skibidi Planner 🚽 - Ultimate Brainrot Edition</title>
+    
+    <!-- Libraries -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
+    <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;700;900&family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body { font-family: 'Space Grotesk', 'Noto Sans TC', sans-serif; background-color: #e0e7ff; overflow-x: hidden; touch-action: pan-y; }
+        
+        /* Neo-Brutalism & Skibidi Vibes */
+        .neo-box { border: 3px solid #000; box-shadow: 6px 6px 0px 0px #000; transition: all 0.2s ease; background: white; }
+        .neo-btn { border: 3px solid #000; box-shadow: 4px 4px 0px 0px #000; transition: transform 0.1s; font-weight: 900; text-transform: uppercase; cursor: pointer; user-select: none; letter-spacing: -0.05em; }
+        .neo-btn:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0px 0px #000; }
+        .neo-input { border: 3px solid #000; outline: none; padding: 12px; font-weight: bold; width: 100%; transition: background 0.2s; border-radius: 0; }
+        .neo-input:focus { background: #fef08a; }
+
+        /* Card Styles */
+        .card { cursor: grab; border: 2px solid #000; padding: 10px; margin-bottom: 8px; font-weight: bold; box-shadow: 3px 3px 0px 0px #000; position: relative; font-size: 0.95rem; transition: transform 0.1s; background: white; }
+        .card:hover { transform: scale(1.02) rotate(-1deg); z-index: 10; }
+        .card:active { cursor: grabbing; transform: scale(1.05); }
+        .card-spot { background: #fff; }
+        .card-transport { background: #bae6fd; border-style: dashed; }
+        .card-hotel { background: #e9d5ff; border-left: 6px solid #9333ea; }
+        
+        .price-tag { font-size: 0.75rem; background: #000; color: #fff; padding: 2px 6px; border-radius: 0; margin-left: auto; font-family: monospace; }
+        
+        .icon-badge { position: absolute; top: -8px; right: -8px; background: #ef4444; color: white; width: 20px; height: 20px; font-size: 12px; display: flex; align-items: center; justify-content: center; border: 2px solid black; font-weight: 900; transform: rotate(10deg); }
+
+        /* Zones */
+        .drop-zone { min-height: 80px; transition: background 0.2s; position: relative; }
+        .drop-zone.sortable-ghost { background-color: #fcd34d !important; opacity: 0.8; border: 2px dashed black; }
+        .drop-zone:empty:after { content: 'YEET HERE'; color: #cbd5e1; font-weight: 900; font-size: 1.5rem; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-10deg); pointer-events: none; opacity: 0.5; }
+        .hotel-zone { background-color: #f3e8ff; border-bottom: 3px dashed #a855f7; min-height: 70px; }
+        .hotel-zone:empty:after { content: '🛌 BASE CAMP'; color: #c084fc; font-size: 1rem; }
+        
+        /* Trash */
+        .trash-zone { background-color: #fee2e2; border: 3px solid #ef4444; transition: all 0.2s; display: flex; align-items: center; justify-content: center; font-size: 2rem; }
+        .trash-zone:hover { background-color: #ef4444; color: white; }
+
+        /* Achievement Popup */
+        #achievement-popup { position: fixed; bottom: -150px; left: 50%; transform: translate(-50%, 0); background: #fcd34d; border: 4px solid #000; padding: 15px 20px; display: flex; align-items: center; gap: 15px; box-shadow: 8px 8px 0px rgba(0,0,0,1); z-index: 100; transition: bottom 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); width: 90%; max-width: 450px; }
+        #achievement-popup.show { bottom: 30px; }
+
+        /* Sticker Trophy Grid */
+        .ach-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); gap: 15px; padding: 10px; }
+        
+        .ach-sticker { 
+            position: relative;
+            background: #e5e5e5;
+            border: 2px solid #ccc; 
+            aspect-ratio: 1/1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 5px;
+            text-align: center;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            cursor: pointer;
+            filter: grayscale(100%) opacity(0.6);
+        }
+        
+        .ach-sticker.unlocked {
+            filter: grayscale(0%) opacity(1);
+            background: white;
+            border: 3px solid black;
+            box-shadow: 4px 4px 0px rgba(0,0,0,1);
+            transform: rotate(var(--r));
+        }
+
+        /* Hover/Active State for Stickers */
+        .ach-sticker.unlocked:hover, .ach-sticker.unlocked:active, .ach-sticker.focused {
+            transform: scale(1.2) rotate(0deg) !important;
+            z-index: 50;
+            background: #fef08a;
+        }
+
+        .ach-icon { font-size: 2rem; line-height: 1; margin-bottom: 5px; }
+        .ach-title { font-weight: 900; font-size: 0.65rem; line-height: 1.1; text-transform: uppercase; }
+        .ach-desc { display: none; font-size: 0.5rem; margin-top: 4px; background: black; color: white; padding: 2px 4px; }
+        
+        .ach-sticker.unlocked:hover .ach-desc, .ach-sticker.focused .ach-desc { display: block; }
+        
+        /* Mobile Drawer */
+        #mobile-drawer { transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1); box-shadow: 0 -4px 20px rgba(0,0,0,0.2); }
+        #mobile-drawer.closed { transform: translateY(100%); }
+        
+        .modal-overlay { background: rgba(0,0,0,0.85); backdrop-filter: blur(5px); }
+        
+        /* Animations */
+        @keyframes wiggle { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+        .wiggle:hover { animation: wiggle 0.3s infinite; }
+    </style>
+</head>
+<body class="pb-32 md:pb-10">
+
+    <!-- START SCREEN (MAIN MENU) -->
+    <div id="start-screen" class="min-h-screen flex flex-col items-center justify-center p-4 bg-[url('https://www.transparenttextures.com/patterns/graphy.png')] bg-fixed">
+        <div class="neo-box p-8 max-w-md w-full text-center relative bg-white">
+            <div class="absolute -top-6 left-1/2 transform -translate-x-1/2 bg-yellow-400 border-4 border-black px-6 py-2 font-black text-xl rotate-2 shadow-[4px_4px_0_0_#000]">
+                BRAINROT EDITION
+            </div>
+            
+            <h1 class="text-6xl font-black mb-2 mt-6 uppercase tracking-tighter leading-none">Skibidi<br><span class="text-blue-600">Planner</span></h1>
+            <p class="text-sm font-bold text-gray-500 mb-8 italic">"No cap, best app fr fr"</p>
+            
+            <div class="space-y-4">
+                <button onclick="showSetup()" class="neo-btn bg-[#a3e635] w-full py-4 text-2xl hover:bg-[#84cc16] wiggle">🆕 NEW GAME</button>
+                <div class="flex gap-2">
+                    <label class="neo-btn bg-white flex-1 py-3 text-sm flex items-center justify-center gap-2 hover:bg-gray-100 cursor-pointer">
+                        📂 LOAD
+                        <input type="file" id="json-upload" class="hidden" accept=".json" onchange="importJSON(this)">
+                    </label>
+                    <button onclick="continueGame()" id="continue-btn" class="neo-btn bg-cyan-300 flex-1 py-3 text-sm hover:bg-cyan-400 disabled:opacity-50 disabled:cursor-not-allowed">⏯️ CONTINUE</button>
+                </div>
+                <button onclick="openTrophyRoom()" class="neo-btn bg-yellow-400 w-full py-3 text-lg hover:bg-yellow-500">🏆 TROPHY ROOM</button>
+            </div>
+            
+            <div class="mt-6 text-xs font-bold text-gray-400" id="main-menu-stats">
+                Trash Count: 0 | Total Bag: $0
+            </div>
+        </div>
+    </div>
+
+    <!-- SETUP SCREEN -->
+    <div id="setup-screen" class="hidden min-h-screen flex items-center justify-center p-4 bg-yellow-50">
+        <div class="neo-box max-w-2xl w-full p-6 md:p-8 relative bg-white">
+            <button onclick="goBackToStart()" class="absolute top-4 left-4 font-bold underline text-sm">🡐 BACK</button>
+            <h2 class="text-3xl font-black mb-6 mt-6 uppercase text-center border-b-4 border-black pb-2">Trip Setup ⚙️</h2>
+            
+            <!-- City -->
+            <div class="mb-5">
+                <label class="block font-black mb-2 text-sm">WHERE WE DROPPIN'? (Cities)</label>
+                <div class="flex gap-2 mb-2">
+                    <input type="text" id="city-input" placeholder="e.g. Ohio" class="neo-input" onkeypress="if(event.key==='Enter') addCity()">
+                    <button onclick="addCity()" class="neo-btn bg-black text-white px-5 text-xl">+</button>
+                </div>
+                <div id="city-list" class="flex flex-wrap gap-2 min-h-[30px]"></div>
+            </div>
+
+            <!-- Days -->
+            <div class="mb-5">
+                <label class="block font-black mb-2 text-sm">DURATION (Days)</label>
+                <input type="number" id="days-input" value="3" min="1" max="30" class="neo-input w-24 text-center text-xl">
+            </div>
+
+            <!-- Loadout -->
+            <div class="mb-5">
+                <label class="block font-black mb-2 text-sm">CHOOSE LOADOUT</label>
+                <div class="grid grid-cols-3 gap-2 md:gap-4 text-center">
+                    <div onclick="selectOption('loadout', 'light')" class="opt-card-loadout neo-box p-3 cursor-pointer hover:bg-green-100" id="load-light">
+                        <div class="text-2xl">🎒</div><div class="text-xs font-bold">Ultralight</div>
+                    </div>
+                    <div onclick="selectOption('loadout', 'standard')" class="opt-card-loadout neo-box p-3 cursor-pointer hover:bg-blue-100 ring-4 ring-black" id="load-standard">
+                        <div class="text-2xl">🧳</div><div class="text-xs font-bold">Carry-on</div>
+                    </div>
+                    <div onclick="selectOption('loadout', 'heavy')" class="opt-card-loadout neo-box p-3 cursor-pointer hover:bg-red-100" id="load-heavy">
+                        <div class="text-2xl">📦</div><div class="text-xs font-bold">Heavy Duty</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Party Mode -->
+            <div class="mb-8">
+                <label class="block font-black mb-2 text-sm">PARTY MODE</label>
+                <select id="party-select" class="neo-input cursor-pointer bg-gray-50">
+                    <option value="solo">🐺 Solo (Lone Wolf)</option>
+                    <option value="duo">👯 Duo (Besties)</option>
+                    <option value="couple">❤️ Couple (Love Birds)</option>
+                    <option value="squad">🔥 Squad (The Boys)</option>
+                    <option value="family">👨‍👩‍👧‍👦 Family (The Clan)</option>
+                </select>
+                <div class="text-[10px] font-bold text-gray-500 mt-1 italic text-right">*Affects packing list & vibe check</div>
+            </div>
+
+            <button onclick="startGame()" class="neo-btn bg-[#a3e635] w-full py-4 text-xl hover:bg-[#84cc16] shadow-[4px_4px_0_0_#000]">LET HIM COOK 👨‍🍳</button>
+        </div>
+    </div>
+
+    <!-- WORKSPACE -->
+    <div id="workspace" class="hidden max-w-7xl mx-auto p-2 md:p-4 pb-20">
+        <!-- Header -->
+        <header class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 bg-white border-b-4 border-black p-4 sticky top-0 z-40 shadow-lg gap-4">
+            <div>
+                <div class="flex items-center gap-2">
+                    <h2 id="trip-title" class="text-2xl font-black uppercase truncate max-w-[200px]">TRIP</h2>
+                    <span id="party-badge" class="bg-purple-600 text-white px-2 py-0.5 text-[10px] font-bold border border-black -rotate-2">SOLO</span>
+                </div>
+                <div class="flex gap-2 mt-1">
+                    <span id="loadout-badge" class="bg-black text-white px-2 py-0.5 text-[10px] font-bold">STD</span>
+                </div>
+            </div>
+            
+            <!-- Tools -->
+            <div id="header-tools" class="flex items-center gap-2 md:gap-4 flex-wrap justify-end w-full md:w-auto">
+                <div class="text-right mr-2 bg-yellow-300 px-2 border-2 border-black transform rotate-1">
+                    <div class="text-[10px] font-bold uppercase">Total Bag 💰</div>
+                    <div id="total-budget" class="text-lg font-black">$0</div>
+                </div>
+                
+                <button onclick="openChecklist()" class="neo-btn bg-white px-2 py-2 text-xl" title="Checklist">📝</button>
+                <button onclick="takeSnapshot()" class="neo-btn bg-white px-2 py-2 text-xl" title="Snapshot (Image)">📸</button>
+                <button onclick="copyToClipboard()" class="neo-btn bg-white px-2 py-2 text-xl" title="Copy Text">📋</button>
+                <button onclick="exportJSON()" class="neo-btn bg-white px-2 py-2 text-xl" title="Save JSON">💾</button>
+                <button onclick="resetGame()" class="neo-btn bg-red-500 text-white px-2 py-2 text-xl" title="Nuke">💣</button>
+            </div>
+        </header>
+
+        <div id="trip-content" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- Desktop Stash (Hidden on Mobile) -->
+            <div class="hidden lg:block lg:col-span-3 sticky top-28">
+                <div class="neo-box bg-[#fcd34d] p-4">
+                    <h3 class="font-black text-xl mb-2 border-b-2 border-black pb-1">🎒 The Stash</h3>
+                    <div class="flex flex-col gap-2 mb-4">
+                        <input type="text" id="card-name-desktop" placeholder="Item name..." class="border-2 border-black p-2 outline-none font-bold text-sm bg-white" onkeypress="if(event.key==='Enter') addCard('spot', null, 'desktop')">
+                        <div class="grid grid-cols-3 gap-1">
+                            <button onclick="addCard('spot', null, 'desktop')" class="neo-btn bg-white text-xs py-1">Spot</button>
+                            <button onclick="addCard('transport', null, 'desktop')" class="neo-btn bg-[#bae6fd] text-xs py-1">Trans</button>
+                            <button onclick="addCard('hotel', null, 'desktop')" class="neo-btn bg-[#e9d5ff] text-xs py-1">Hotel</button>
+                        </div>
+                    </div>
+                    <div id="pool-desktop" class="drop-zone min-h-[300px] bg-white/50 border-2 border-black p-2 max-h-[60vh] overflow-y-auto"></div>
+                    <div id="trash-desktop" class="trash-zone h-20 mt-4 neo-box cursor-pointer text-3xl hover:scale-105">🗑️</div>
+                </div>
+            </div>
+
+            <!-- The Grid -->
+            <div class="lg:col-span-9 w-full">
+                <div id="itinerary-container" class="space-y-8"></div>
+                <div class="h-20 md:hidden"></div> <!-- Spacer for mobile drawer -->
+            </div>
+        </div>
+    </div>
+
+    <!-- MOBILE DRAWER (Bottom Sheet) -->
+    <div id="mobile-drawer" class="fixed bottom-0 left-0 right-0 bg-[#fcd34d] border-t-4 border-black z-50 p-4 rounded-t-xl transform translate-y-[85%] lg:hidden transition-transform duration-300">
+        <!-- Handle -->
+        <div onclick="toggleDrawer()" class="absolute -top-10 left-1/2 transform -translate-x-1/2 bg-black text-white px-6 py-2 rounded-t-lg font-black border-x-2 border-t-2 border-white cursor-pointer animate-bounce">
+            🎒 OPEN BAG
+        </div>
+        
+        <div class="h-[60vh] flex flex-col">
+            <div class="flex gap-2 mb-2">
+                <input type="text" id="card-name-mobile" placeholder="Add item..." class="border-2 border-black p-2 flex-1 font-bold outline-none" onkeypress="if(event.key==='Enter') addCard('spot', null, 'mobile')">
+                <button onclick="addCard('spot', null, 'mobile')" class="neo-btn bg-white px-3 text-lg">+</button>
+            </div>
+            <div class="flex gap-1 mb-2">
+                 <button onclick="addCard('transport', null, 'mobile')" class="neo-btn bg-[#bae6fd] text-xs py-1 flex-1">Trans</button>
+                 <button onclick="addCard('hotel', null, 'mobile')" class="neo-btn bg-[#e9d5ff] text-xs py-1 flex-1">Hotel</button>
+            </div>
+            
+            <div id="pool-mobile" class="drop-zone flex-1 bg-white border-2 border-black p-2 overflow-y-auto mb-2"></div>
+            
+            <div id="trash-mobile" class="trash-zone h-16 neo-box text-2xl">🗑️ DROP TO DELETE</div>
+        </div>
+    </div>
+
+    <!-- MODALS -->
+    
+    <!-- Edit Modal -->
+    <div id="edit-modal" class="modal-overlay fixed inset-0 hidden z-[60] flex items-center justify-center p-4">
+        <div class="neo-box bg-white w-full max-w-md p-6 relative shadow-[8px_8px_0_0_rgba(0,0,0,1)]">
+            <button onclick="closeModal('edit-modal')" class="absolute top-2 right-2 font-bold text-xl hover:text-red-500 bg-gray-200 w-8 h-8 flex items-center justify-center border-2 border-black">✕</button>
+            <h3 class="font-black text-xl mb-4 bg-yellow-300 inline-block px-2 border-2 border-black transform -rotate-1">EDIT DEETS</h3>
+            
+            <div class="space-y-3">
+                <div><label class="block text-xs font-black">NAME</label><input type="text" id="modal-title" class="neo-input bg-gray-50"></div>
+                <div class="flex gap-2">
+                    <div class="flex-1"><label class="block text-xs font-black">PRICE ($)</label><input type="number" id="modal-price" class="neo-input" placeholder="0"></div>
+                </div>
+                
+                <div id="modal-hotel-options" class="hidden bg-purple-50 p-2 border-2 border-purple-200">
+                    <label class="flex items-center gap-2 font-bold text-sm cursor-pointer"><input type="checkbox" id="modal-breakfast" class="w-5 h-5 border-2 border-black accent-purple-600"> 🍳 Breakfast</label>
+                    <div class="mt-2"><label class="block text-xs font-black">LUGGAGE DROP</label><input type="text" id="modal-storage" class="neo-input text-sm" placeholder="e.g. 12:00"></div>
+                </div>
+
+                <div id="modal-transport-options" class="hidden bg-blue-50 p-2 border-2 border-blue-200">
+                    <label class="block text-xs font-black">FLIGHT/TRAIN NO.</label><input type="text" id="modal-transport-no" class="neo-input text-sm" placeholder="e.g. JL-123">
+                </div>
+
+                <div><label class="block text-xs font-black">NOTES / RIZZ</label><textarea id="modal-note" class="neo-input h-20 text-sm font-normal"></textarea></div>
+                
+                <!-- Google Maps Link -->
+                <div class="text-right">
+                    <a id="modal-map-link" href="#" target="_blank" class="text-xs font-bold underline text-blue-600 hover:text-blue-800">📍 Open in Google Maps</a>
+                </div>
+            </div>
+
+            <div class="flex gap-2 mt-6">
+                 <!-- Delete Button Added -->
+                <button onclick="deleteCurrentCard()" class="neo-btn bg-red-500 text-white w-12 flex items-center justify-center hover:bg-red-600 text-xl">🗑️</button>
+                <button onclick="duplicateCurrentCard()" class="neo-btn bg-cyan-300 flex-1 text-sm flex items-center justify-center gap-2 hover:bg-cyan-400">👯 Clone</button>
+                <button onclick="saveCardDetails()" class="neo-btn bg-black text-white flex-[2] py-3 hover:bg-gray-800">SAVE</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Checklist Modal -->
+    <div id="checklist-modal" class="modal-overlay fixed inset-0 hidden z-[60] flex items-center justify-center p-4">
+        <div class="neo-box bg-white w-full max-w-md p-6 relative max-h-[80vh] overflow-y-auto">
+            <button onclick="closeModal('checklist-modal')" class="absolute top-2 right-2 font-bold text-xl">✕</button>
+            <h3 class="font-black text-2xl mb-4">📝 PACKING LIST</h3>
+            <div class="text-xs font-bold text-gray-500 mb-4" id="checklist-subtitle">Based on your loadout & party</div>
+            <div id="checklist-container" class="space-y-2">
+                <!-- Generated Items -->
+            </div>
+            <div class="mt-4 pt-4 border-t-2 border-black text-center">
+                <div class="text-[10px] uppercase font-bold text-gray-400">Pro Tip: Don't forget your passport lol</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Trophy Room Modal -->
+    <div id="trophy-modal" class="modal-overlay fixed inset-0 hidden z-[70] flex items-center justify-center p-4">
+        <div class="neo-box bg-white w-full max-w-4xl p-6 relative max-h-[90vh] overflow-y-auto border-4 border-yellow-400 bg-[url('https://www.transparenttextures.com/patterns/graphy.png')]">
+            <button onclick="closeModal('trophy-modal')" class="absolute top-2 right-2 font-bold text-2xl bg-black text-white w-8 h-8 flex items-center justify-center hover:bg-red-500 shadow-[4px_4px_0_0_#000]">✕</button>
+            <h3 class="font-black text-4xl mb-1 italic uppercase tracking-tighter">Hall of Fame 🏆</h3>
+            <div class="flex justify-between items-end mb-6 border-b-4 border-black pb-4">
+                <span class="text-sm font-bold text-gray-600">Collect trophies to prove you're the main character.</span>
+                <span class="text-3xl font-black bg-yellow-300 px-3 border-2 border-black rotate-2 shadow-[2px_2px_0_0_#000]" id="ach-progress">0/30</span>
+            </div>
+            <div id="trophy-grid" class="ach-grid"></div>
+        </div>
+    </div>
+
+    <!-- Achievement Toast -->
+    <div id="achievement-popup">
+        <div class="text-5xl animate-bounce">🏆</div>
+        <div>
+            <div class="font-black uppercase text-xs text-red-600 bg-white inline-block px-1 border border-black mb-1">Achievement Unlocked</div>
+            <div id="ach-title" class="font-black text-xl leading-tight">Title</div>
+            <div id="ach-desc" class="text-xs font-bold text-gray-700">Desc</div>
+        </div>
+    </div>
+
+    <script>
+        /* --- CONSTANTS & CONFIG --- */
+        const ACHIEVEMENTS_LIST = [
+            // Basics (Green)
+            { id: 'start', title: "Let Him Cook", desc: "Started first trip", tier: 'green' },
+            { id: 'save', title: "Safe & Sound", desc: "Auto-save active", tier: 'green' },
+            { id: 'add5', title: "Packer", desc: "Added 5 items", tier: 'green' },
+            { id: 'edit', title: "Yapper", desc: "Edited a card note", tier: 'green' },
+            { id: 'clone', title: "Shadow Clone", desc: "Duplicated a card", tier: 'green' },
+            
+            // Usage (Yellow)
+            { id: 'add20', title: "Hoarder", desc: "Added 20 items", tier: 'yellow' },
+            { id: 'hotel3', title: "Hotel Hopper", desc: "3 Diff. Hotels", tier: 'yellow' },
+            { id: 'trans5', title: "Train Otaku", desc: "5 Transport items", tier: 'yellow' },
+            { id: 'budget10k', title: "Big Spender", desc: "Budget > $10k", tier: 'yellow' },
+            { id: 'map', title: "Dora", desc: "Opened Google Maps", tier: 'yellow' },
+            { id: 'checklist', title: "Prepared", desc: "Completed checklist", tier: 'yellow' },
+            { id: 'copy', title: "Gatekeep", desc: "Copied trip to clipboard", tier: 'yellow' },
+            
+            // Hard/Weird (Red)
+            { id: 'add50', title: "Inv. Full", desc: "Added 50 items", tier: 'red' },
+            { id: 'day7', title: "Weekender", desc: "7+ Days trip", tier: 'red' },
+            { id: 'day14', title: "Digital Nomad", desc: "14+ Days trip", tier: 'red' },
+            { id: 'budget100k', title: "Elon", desc: "Budget > $100k", tier: 'red' },
+            { id: 'gem', title: "Flex", desc: "Item cost > $5,000", tier: 'red' },
+            { id: 'trash_empty', title: "Touch Grass", desc: "Deleted entire schedule", tier: 'red' },
+
+            // Brainrot / Easter Eggs (Purple)
+            { id: 'ohio', title: "Only in Ohio", desc: "Visit 'Ohio'", tier: 'purple' },
+            { id: 'skibidi', title: "Brainrot", desc: "Type 'Skibidi'", tier: 'purple' },
+            { id: 'rizz', title: "Unspoken Rizz", desc: "Type 'Rizz' in note", tier: 'purple' },
+            { id: 'yeet10', title: "Thanos Snap", desc: "Delete 10 items", tier: 'purple' },
+            { id: 'couple_broke', title: "Divorce", desc: "Couple mode + $0 budget", tier: 'purple' },
+            { id: 'squad', title: "The Boys", desc: "Squad mode selected", tier: 'purple' },
+            { id: 'solo', title: "Sigma", desc: "Solo mode selected", tier: 'purple' },
+            { id: 'heavy', title: "Mogging", desc: "Heavy Loadout selected", tier: 'purple' },
+            { id: 'json', title: "Share Sauce", desc: "Export JSON", tier: 'purple' },
+            { id: 'fanum', title: "Fanum Tax", desc: "Add 'Food' or 'Snack'", tier: 'purple' },
+            { id: 'sus', title: "Sussy Baka", desc: "Type 'Sus' or 'Amogus'", tier: 'purple' },
+            { id: 'yap', title: "Yap Dollar", desc: "Write note > 50 chars", tier: 'purple' },
+            
+            // Ultimate
+            { id: 'completionist', title: "THE GOAT", desc: "25+ Achievements", tier: 'gold' }
+        ];
+
+        const CHECKLIST_TEMPLATES = {
+            base: ["Passport / ID", "Phone Charger", "Underwear x7", "Toothbrush"],
+            light: ["Earplugs", "Power Bank"],
+            standard: ["Towel", "Extra Shoes"],
+            heavy: ["Neck Pillow", "Hair Dryer", "Full Skincare"],
+            solo: ["Selfie Stick", "Headphones", "Tripod"],
+            duo: ["Splitwise App"],
+            couple: ["Nice Outfit (Date Night)", "Condoms (JK... unless?)"],
+            squad: ["Playing Cards", "Bluetooth Speaker", "Uno"],
+            family: ["Snacks", "Medicine", "Patience"]
+        };
+
+        /* --- STATE --- */
+        let state = {
+            cities: [], days: 3, loadout: 'standard', party: 'solo', nextId: 1
+        };
+        let profile = { unlocked: [], stats: { trashCount: 0, itemsAdded: 0 } };
+        let currentEditId = null;
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        /* --- INIT --- */
+        window.addEventListener('DOMContentLoaded', () => {
+            loadProfile();
+            const hasSave = localStorage.getItem('skibidi_trip');
+            document.getElementById('continue-btn').disabled = !hasSave;
+            if(hasSave) {
+                 const d = JSON.parse(hasSave);
+                 document.getElementById('main-menu-stats').innerText = `Trash: ${profile.stats.trashCount}`;
+            }
+        });
+
+        /* --- AUDIO --- */
+        function playSound(type) {
+            if(audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            const now = audioCtx.currentTime;
+
+            if (type === 'pop') {
+                osc.frequency.setValueAtTime(600, now);
+                osc.frequency.exponentialRampToValueAtTime(1000, now + 0.1);
+                gain.gain.setValueAtTime(0.05, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+                osc.start(now); osc.stop(now + 0.1);
+            } else if (type === 'trash') {
+                // Low thud (Vine boom style attempt)
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(150, now);
+                osc.frequency.exponentialRampToValueAtTime(40, now + 0.4);
+                gain.gain.setValueAtTime(0.3, now);
+                gain.gain.linearRampToValueAtTime(0, now + 0.4);
+                osc.start(now); osc.stop(now + 0.4);
+            } else if (type === 'ach') {
+                osc.type = 'square';
+                // Fanfare-ish
+                osc.frequency.setValueAtTime(523, now);
+                osc.frequency.setValueAtTime(659, now + 0.1);
+                osc.frequency.setValueAtTime(784, now + 0.2);
+                gain.gain.setValueAtTime(0.05, now);
+                gain.gain.linearRampToValueAtTime(0, now + 1);
+                osc.start(now); osc.stop(now + 1);
+            }
+        }
+
+        /* --- NAVIGATION & SETUP --- */
+        function showSetup() { switchScreen('setup-screen'); }
+        function goBackToStart() { switchScreen('start-screen'); }
+        
+        function addCity() {
+            const input = document.getElementById('city-input');
+            const val = input.value.trim();
+            if(val) {
+                state.cities.push(val);
+                renderCities();
+                checkSpecificWords(val);
+                input.value = '';
+                playSound('pop');
+            }
+        }
+
+        function renderCities() {
+            document.getElementById('city-list').innerHTML = state.cities.map((c, i) => 
+                `<span onclick="state.cities.splice(${i},1);renderCities()" class="bg-black text-white px-2 py-1 text-sm font-bold cursor-pointer hover:bg-red-500 transform rotate-1 inline-block">${c} ✕</span>`
+            ).join('');
+        }
+
+        function selectOption(key, val) {
+            if(key === 'loadout') state.loadout = val;
+            // Visual update
+            document.querySelectorAll(`.opt-card-${key}`).forEach(el => el.classList.remove('ring-4', 'ring-black'));
+            document.getElementById(`load-${val}`).classList.add('ring-4', 'ring-black');
+            playSound('pop');
+        }
+
+        function startGame() {
+            if(state.cities.length === 0) { alert("BRO WHERE U GOIN??"); return; }
+            state.days = parseInt(document.getElementById('days-input').value);
+            state.party = document.getElementById('party-select').value;
+            
+            initWorkspace();
+            saveTrip();
+            checkAchievement('start');
+            checkModeAchievements();
+        }
+
+        function continueGame() {
+            loadTrip();
+        }
+
+        function initWorkspace() {
+            switchScreen('workspace');
+            
+            // Header Info
+            document.getElementById('trip-title').innerText = `${state.cities.join(', ')}`;
+            
+            const pb = document.getElementById('party-badge');
+            pb.innerText = state.party.toUpperCase();
+            pb.className = `bg-purple-600 text-white px-2 py-0.5 text-[10px] font-bold border border-black -rotate-2`;
+            
+            document.getElementById('loadout-badge').innerText = state.loadout.toUpperCase();
+
+            // Mobile drawer sync
+            const drawer = document.getElementById('mobile-drawer');
+            drawer.classList.add('closed');
+
+            // Setup Grid
+            const container = document.getElementById('itinerary-container');
+            container.innerHTML = '';
+            
+            for(let i=1; i<=state.days; i++) {
+                container.innerHTML += `
+                    <div class="neo-box p-0 overflow-hidden">
+                        <div class="bg-black text-white p-2 font-black flex justify-between items-center">
+                            <span class="text-xl italic">DAY ${i}</span>
+                            <div class="flex gap-2 items-center">
+                                <button onclick="openDayMap(${i})" class="bg-white text-black text-[10px] px-2 py-1 font-bold border border-white hover:bg-gray-200 uppercase">🗺️ Route</button>
+                                <span id="day${i}-total" class="text-xs text-yellow-300 font-mono">$0</span>
+                            </div>
+                        </div>
+                        <div id="day${i}-hotel" class="drop-zone hotel-zone p-2" data-day="${i}"></div>
+                        <div class="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x-2 divide-black border-t-2 border-black">
+                            <div class="p-2 bg-yellow-50/30"><div class="text-[10px] font-black uppercase text-gray-400 mb-1">Morning ☀️</div><div id="day${i}-morning" class="drop-zone min-h-[100px]"></div></div>
+                            <div class="p-2 bg-orange-50/30"><div class="text-[10px] font-black uppercase text-gray-400 mb-1">Afternoon 🌤️</div><div id="day${i}-afternoon" class="drop-zone min-h-[100px]"></div></div>
+                            <div class="p-2 bg-blue-50/30"><div class="text-[10px] font-black uppercase text-gray-400 mb-1">Evening 🌙</div><div id="day${i}-evening" class="drop-zone min-h-[100px]"></div></div>
+                        </div>
+                    </div>`;
+            }
+
+            // Stash Sync
+            initSortable();
+        }
+
+        /* --- DRAG & DROP --- */
+        function initSortable() {
+            const zones = ['pool-desktop', 'pool-mobile', 'trash-desktop', 'trash-mobile'];
+            // Grid zones
+            document.querySelectorAll('.drop-zone').forEach(el => {
+                if(!zones.includes(el.id)) zones.push(el.id);
+            });
+
+            zones.forEach(id => {
+                const el = document.getElementById(id);
+                if(!el) return;
+                
+                new Sortable(el, {
+                    group: 'shared',
+                    animation: 150,
+                    delay: 200, // Slightly longer delay for mobile feel
+                    delayOnTouchOnly: true,
+                    ghostClass: 'sortable-ghost',
+                    onStart: () => {
+                        // HAPTIC FEEDBACK
+                        if (navigator.vibrate) navigator.vibrate(50);
+                    },
+                    onEnd: (evt) => {
+                        playSound('pop');
+                        handleMove(evt);
+                    },
+                    onAdd: (evt) => {
+                        if(id.includes('trash')) {
+                            evt.item.remove();
+                            handleTrash();
+                        } else {
+                            handleMove(evt);
+                        }
+                    }
+                });
+            });
+        }
+
+        function handleMove(evt) {
+            updateCalcs();
+            saveTrip();
+        }
+
+        function handleTrash() {
+            playSound('trash');
+            profile.stats.trashCount++;
+            if(profile.stats.trashCount >= 10) checkAchievement('yeet10');
+            
+            const inGrid = document.querySelectorAll('[id^="day"] .card').length;
+            if(inGrid === 0 && profile.stats.itemsAdded > 5) checkAchievement('trash_empty');
+            
+            saveProfile();
+            updateCalcs();
+            saveTrip();
+        }
+
+        /* --- CARD LOGIC --- */
+        function addCard(type, data = null, source = 'desktop') {
+            let title = "";
+            let inputId = source === 'mobile' ? 'card-name-mobile' : 'card-name-desktop';
+            let poolId = source === 'mobile' ? 'pool-mobile' : 'pool-desktop';
+
+            if(!data) {
+                const input = document.getElementById(inputId);
+                title = input.value.trim();
+                if(!title) return;
+                input.value = '';
+                profile.stats.itemsAdded++;
+            } else {
+                title = data.title;
+            }
+
+            const card = {
+                id: `c-${state.nextId++}`,
+                type: type,
+                title: title,
+                price: data ? data.price : 0,
+                note: data ? data.note : '',
+                details: data ? {...data.details} : {}
+            };
+
+            const el = createCardEl(card);
+            document.getElementById(poolId).appendChild(el);
+            
+            if(!data) {
+                checkSpecificWords(title);
+                checkCountAchievements();
+                playSound('pop');
+                saveTrip();
+                saveProfile();
+            }
+        }
+
+        function createCardEl(c) {
+            const div = document.createElement('div');
+            div.className = `card card-${c.type}`;
+            div.id = c.id;
+            div.dataset.json = JSON.stringify(c);
+            // On mobile, tap to edit
+            div.onclick = (e) => {
+                openEditModal(div);
+            };
+            
+            let icon = c.type === 'transport' ? '🚆' : c.type === 'hotel' ? '🏨' : '📍';
+            div.innerHTML = renderCardInner(icon, c);
+            return div;
+        }
+
+        function renderCardInner(icon, c) {
+            return `
+            <div class="flex justify-between items-start pointer-events-none">
+                <span class="truncate pr-1">${icon} ${c.title}</span>
+                ${c.price > 0 ? `<span class="price-tag">$${c.price}</span>` : ''}
+            </div>
+            ${(c.note || c.details.number || c.details.storage) ? '<div class="icon-badge">!</div>' : ''}
+            `;
+        }
+
+        /* --- MODALS & EDITING --- */
+        function openEditModal(el) {
+            currentEditId = el.id;
+            const d = JSON.parse(el.dataset.json);
+            
+            document.getElementById('modal-title').value = d.title;
+            document.getElementById('modal-price').value = d.price || '';
+            document.getElementById('modal-note').value = d.note || '';
+            document.getElementById('modal-map-link').href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(d.title + ' ' + state.cities[0])}`;
+            
+            // Toggle options
+            document.getElementById('modal-hotel-options').classList.add('hidden');
+            document.getElementById('modal-transport-options').classList.add('hidden');
+            
+            if(d.type === 'hotel') {
+                document.getElementById('modal-hotel-options').classList.remove('hidden');
+                document.getElementById('modal-breakfast').checked = d.details.breakfast || false;
+                document.getElementById('modal-storage').value = d.details.storage || '';
+            } else if (d.type === 'transport') {
+                document.getElementById('modal-transport-options').classList.remove('hidden');
+                document.getElementById('modal-transport-no').value = d.details.number || '';
+            }
+
+            checkAchievement('map'); 
+            showModal('edit-modal');
+        }
+
+        function saveCardDetails() {
+            if(!currentEditId) return;
+            const el = document.getElementById(currentEditId);
+            const d = JSON.parse(el.dataset.json);
+            
+            d.title = document.getElementById('modal-title').value;
+            d.price = parseInt(document.getElementById('modal-price').value) || 0;
+            d.note = document.getElementById('modal-note').value;
+            
+            if(d.type === 'hotel') {
+                d.details.breakfast = document.getElementById('modal-breakfast').checked;
+                d.details.storage = document.getElementById('modal-storage').value;
+            } else if (d.type === 'transport') {
+                d.details.number = document.getElementById('modal-transport-no').value;
+            }
+
+            el.dataset.json = JSON.stringify(d);
+            let icon = d.type === 'transport' ? '🚆' : d.type === 'hotel' ? '🏨' : '📍';
+            el.innerHTML = renderCardInner(icon, d);
+
+            checkSpecificWords(d.title + " " + d.note);
+            if(d.note.length > 50) checkAchievement('yap');
+            if(d.price > 5000) checkAchievement('gem');
+
+            checkAchievement('edit');
+            
+            closeModal('edit-modal');
+            updateCalcs();
+            saveTrip();
+        }
+
+        // New function for direct deletion from modal
+        function deleteCurrentCard() {
+            if(!currentEditId) return;
+            if(confirm('YEET THIS ITEM? 🗑️')) {
+                const el = document.getElementById(currentEditId);
+                el.remove();
+                closeModal('edit-modal');
+                handleTrash(); // Reuse existing trash logic
+            }
+        }
+
+        function duplicateCurrentCard() {
+            if(!currentEditId) return;
+            const el = document.getElementById(currentEditId);
+            const d = JSON.parse(el.dataset.json);
+            
+            const drawer = document.getElementById('mobile-drawer');
+            const targetPool = drawer.classList.contains('closed') ? 'desktop' : 'mobile';
+            
+            addCard(d.type, d, targetPool);
+            checkAchievement('clone');
+            closeModal('edit-modal');
+        }
+
+        /* --- CHECKLIST --- */
+        function openChecklist() {
+            const list = [...CHECKLIST_TEMPLATES.base];
+            if(CHECKLIST_TEMPLATES[state.loadout]) list.push(...CHECKLIST_TEMPLATES[state.loadout]);
+            if(CHECKLIST_TEMPLATES[state.party]) list.push(...CHECKLIST_TEMPLATES[state.party]);
+            
+            const container = document.getElementById('checklist-container');
+            container.innerHTML = list.map((item, i) => `
+                <label class="flex items-center gap-3 p-2 border-2 border-black bg-gray-50 cursor-pointer hover:bg-yellow-100">
+                    <input type="checkbox" class="w-5 h-5 border-2 border-black accent-black" onchange="checkListProgress()">
+                    <span class="font-bold uppercase text-sm">${item}</span>
+                </label>
+            `).join('');
+            
+            document.getElementById('checklist-subtitle').innerText = `Mode: ${state.loadout.toUpperCase()} + ${state.party.toUpperCase()}`;
+            showModal('checklist-modal');
+        }
+
+        function checkListProgress() {
+            const all = document.querySelectorAll('#checklist-container input[type="checkbox"]');
+            const checked = document.querySelectorAll('#checklist-container input[type="checkbox"]:checked');
+            if(all.length > 0 && all.length === checked.length) {
+                checkAchievement('checklist');
+            }
+        }
+
+        /* --- MAPS ROUTE --- */
+        function openDayMap(day) {
+            const slots = [`day${day}-hotel`, `day${day}-morning`, `day${i=day}-afternoon`, `day${day}-evening`];
+            const locations = [];
+            
+            const hotelZone = document.getElementById(`day${day}-hotel`);
+            if(hotelZone) {
+                hotelZone.querySelectorAll('.card').forEach(c => locations.push(JSON.parse(c.dataset.json).title));
+            }
+            
+            [`day${day}-morning`, `day${day}-afternoon`, `day${day}-evening`].forEach(id => {
+                 document.getElementById(id).querySelectorAll('.card').forEach(c => {
+                     locations.push(JSON.parse(c.dataset.json).title);
+                 });
+            });
+
+            if(locations.length < 2) {
+                alert("Add at least 2 locations to generate a route, fam.");
+                return;
+            }
+
+            const query = locations.map(l => encodeURIComponent(l)).join('/');
+            const url = `https://www.google.com/maps/dir/${query}`;
+            window.open(url, '_blank');
+            checkAchievement('map');
+        }
+
+        /* --- COPY & SNAPSHOT --- */
+        function copyToClipboard() {
+            let text = `✈️ TRIP TO ${state.cities.join(', ').toUpperCase()} ✈️\n`;
+            text += `Mode: ${state.party.toUpperCase()} | Loadout: ${state.loadout.toUpperCase()}\n`;
+            text += `--------------------------\n\n`;
+
+            for(let i=1; i<=state.days; i++) {
+                text += `[ DAY ${i} ]\n`;
+                const hZone = document.getElementById(`day${i}-hotel`);
+                if(hZone && hZone.children.length > 0) {
+                    text += `🏨 BASE: `;
+                    hZone.querySelectorAll('.card').forEach(c => {
+                        const d = JSON.parse(c.dataset.json);
+                        text += `${d.title} ${d.price>0 ? '($'+d.price+')' : ''}\n`;
+                    });
+                }
+                ['morning', 'afternoon', 'evening'].forEach(slot => {
+                    const z = document.getElementById(`day${i}-${slot}`);
+                    if(z && z.children.length > 0) {
+                        text += `\n${slot.toUpperCase()}:\n`;
+                        z.querySelectorAll('.card').forEach(c => {
+                            const d = JSON.parse(c.dataset.json);
+                            text += `- ${d.title} ${d.price>0 ? '($'+d.price+')' : ''}`;
+                            if(d.note) text += ` [Note: ${d.note}]`;
+                            text += `\n`;
+                        });
+                    }
+                });
+                text += `\n--------------------------\n\n`;
+            }
+            text += `Total Bag: ${document.getElementById('total-budget').innerText}`;
+
+            navigator.clipboard.writeText(text).then(() => {
+                alert("COPIED TO CLIPBOARD 📋\nGo gatekeep your itinerary.");
+                checkAchievement('copy');
+            }).catch(err => {
+                alert("Failed to copy. Skill issue.");
+            });
+        }
+
+        function takeSnapshot() {
+            // Hide tools temporarily
+            const tools = document.getElementById('header-tools');
+            tools.style.opacity = '0';
+            
+            // Capture container
+            const target = document.body;
+            window.scrollTo(0,0); // Reset scroll for better capture
+
+            html2canvas(document.getElementById('workspace'), {
+                backgroundColor: "#e0e7ff",
+                scale: 2 // High res
+            }).then(canvas => {
+                // Restore UI
+                tools.style.opacity = '1';
+                
+                // Create download
+                const link = document.createElement('a');
+                link.download = `SKIBIDI_TRIP_${Date.now()}.png`;
+                link.href = canvas.toDataURL();
+                link.click();
+                
+                alert("📸 CAUGHT IN 4K! Image saved.");
+            });
+        }
+
+        /* --- CALCULATIONS & DATA --- */
+        function updateCalcs() {
+            let total = 0;
+            let hotelSet = new Set();
+            let transCount = 0;
+
+            document.querySelectorAll('.card').forEach(el => {
+                const d = JSON.parse(el.dataset.json);
+                if(el.closest('[id^="day"]')) {
+                    total += parseInt(d.price || 0);
+                }
+                
+                if(d.type === 'hotel') hotelSet.add(d.title);
+                if(d.type === 'transport') transCount++;
+            });
+
+            for(let i=1; i<=state.days; i++) {
+                let dt = 0;
+                [`day${i}-hotel`, `day${i}-morning`, `day${i}-afternoon`, `day${i}-evening`].forEach(id => {
+                    const z = document.getElementById(id);
+                    if(z) {
+                        z.querySelectorAll('.card').forEach(c => dt += parseInt(JSON.parse(c.dataset.json).price || 0));
+                    }
+                });
+                const disp = document.getElementById(`day${i}-total`);
+                if(disp) disp.innerText = `$${dt}`;
+            }
+
+            document.getElementById('total-budget').innerText = `$${total}`;
+
+            if(total > 10000) checkAchievement('budget10k');
+            if(total > 100000) checkAchievement('budget100k');
+            if(state.party === 'couple' && total === 0 && document.querySelectorAll('[id^="day"] .card').length > 5) checkAchievement('couple_broke');
+            if(hotelSet.size >= 3) checkAchievement('hotel3');
+            if(transCount >= 5) checkAchievement('trans5');
+        }
+
+        /* --- SAVING & JSON --- */
+        function saveTrip() {
+            const gridData = {};
+            for(let i=1; i<=state.days; i++) {
+                gridData[`day${i}-hotel`] = getZoneHTML(`day${i}-hotel`);
+                gridData[`day${i}-morning`] = getZoneHTML(`day${i}-morning`);
+                gridData[`day${i}-afternoon`] = getZoneHTML(`day${i}-afternoon`);
+                gridData[`day${i}-evening`] = getZoneHTML(`day${i}-evening`);
+            }
+            const poolData = getZoneHTML('pool-desktop');
+
+            const data = {
+                setup: { 
+                    cities: state.cities, 
+                    days: state.days, 
+                    loadout: state.loadout, 
+                    party: state.party,
+                    nextId: state.nextId 
+                },
+                pool: poolData,
+                grid: gridData,
+                timestamp: Date.now()
+            };
+            localStorage.setItem('skibidi_trip', JSON.stringify(data));
+            checkAchievement('save');
+        }
+
+        function getZoneHTML(id) {
+            const el = document.getElementById(id);
+            return el ? Array.from(el.querySelectorAll('.card')).map(c => c.outerHTML) : [];
+        }
+
+        function loadTrip() {
+            const raw = localStorage.getItem('skibidi_trip');
+            if(!raw) return;
+            const data = JSON.parse(raw);
+            
+            state = { ...state, ...data.setup };
+            initWorkspace(); 
+            
+            for(const [id, htmlArr] of Object.entries(data.grid)) {
+                restoreZone(id, htmlArr);
+            }
+            restoreZone('pool-desktop', data.pool);
+            updateCalcs();
+        }
+
+        function restoreZone(id, htmlArr) {
+            const el = document.getElementById(id);
+            if(el && htmlArr) {
+                el.innerHTML = htmlArr.join('');
+                el.querySelectorAll('.card').forEach(c => {
+                    c.onclick = () => openEditModal(c);
+                });
+            }
+        }
+
+        function exportJSON() {
+            const raw = localStorage.getItem('skibidi_trip');
+            if(!raw) return;
+            const blob = new Blob([raw], {type: "application/json"});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `skibidi_trip_${Date.now()}.json`;
+            a.click();
+            checkAchievement('json');
+        }
+
+        function importJSON(input) {
+            const file = input.files[0];
+            if(!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const json = JSON.parse(e.target.result);
+                    if(!json.setup || !json.grid) throw new Error("Invalid Format");
+                    localStorage.setItem('skibidi_trip', JSON.stringify(json));
+                    alert("Trip loaded! Click CONTINUE.");
+                    location.reload();
+                } catch(err) {
+                    alert("Corrupted File. L.");
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function resetGame() {
+            if(confirm("NUKE EVERYTHING? (Profiles stay)")) {
+                localStorage.removeItem('skibidi_trip');
+                location.reload();
+            }
+        }
+
+        /* --- ACHIEVEMENTS & PROFILE --- */
+        function checkAchievement(id) {
+            if(profile.unlocked.includes(id)) return;
+            profile.unlocked.push(id);
+            
+            const ach = ACHIEVEMENTS_LIST.find(a => a.id === id);
+            
+            // Toast
+            const t = document.getElementById('achievement-popup');
+            document.getElementById('ach-title').innerText = ach.title;
+            document.getElementById('ach-desc').innerText = ach.desc;
+            t.classList.add('show');
+            playSound('ach');
+            setTimeout(() => t.classList.remove('show'), 4000);
+            
+            if(profile.unlocked.length >= 25) checkAchievement('completionist');
+            saveProfile();
+        }
+
+        function checkSpecificWords(str) {
+            const s = str.toLowerCase();
+            if(s.includes('ohio')) checkAchievement('ohio');
+            if(s.includes('skibidi')) checkAchievement('skibidi');
+            if(s.includes('rizz')) checkAchievement('rizz');
+            if(s.includes('sus') || s.includes('amogus')) checkAchievement('sus');
+            if(s.includes('food') || s.includes('snack') || s.includes('burger')) checkAchievement('fanum');
+        }
+        
+        function checkCountAchievements() {
+            const n = profile.stats.itemsAdded;
+            if(n>=5) checkAchievement('add5');
+            if(n>=20) checkAchievement('add20');
+            if(n>=50) checkAchievement('add50');
+        }
+
+        function checkModeAchievements() {
+            if(state.party === 'solo') checkAchievement('solo');
+            if(state.party === 'squad') checkAchievement('squad');
+            if(state.loadout === 'heavy') checkAchievement('heavy');
+            if(state.days >= 7) checkAchievement('day7');
+            if(state.days >= 14) checkAchievement('day14');
+        }
+
+        function saveProfile() { localStorage.setItem('skibidi_profile', JSON.stringify(profile)); }
+        function loadProfile() {
+            const p = localStorage.getItem('skibidi_profile');
+            if(p) profile = { ...profile, ...JSON.parse(p) };
+        }
+
+        function openTrophyRoom() {
+            const grid = document.getElementById('trophy-grid');
+            grid.innerHTML = '';
+            
+            ACHIEVEMENTS_LIST.forEach(ach => {
+                const unlocked = profile.unlocked.includes(ach.id);
+                const rot = (Math.random() * 20 - 10).toFixed(1); 
+                
+                // Mystery Logic
+                const displayTitle = unlocked ? ach.title : '???';
+                const displayDesc = unlocked ? ach.desc : 'LOCKED 🔒';
+                
+                const div = document.createElement('div');
+                div.className = `ach-sticker ${unlocked ? 'unlocked' : ''}`;
+                div.style.setProperty('--r', `${rot}deg`);
+                div.innerHTML = `
+                    <div class="ach-icon">🏆</div>
+                    <div class="ach-title">${displayTitle}</div>
+                    <div class="ach-desc">${displayDesc}</div>
+                `;
+                
+                // Click to focus
+                div.onclick = function() {
+                    document.querySelectorAll('.ach-sticker').forEach(el => el.classList.remove('focused'));
+                    this.classList.add('focused');
+                };
+
+                grid.appendChild(div);
+            });
+            document.getElementById('ach-progress').innerText = `${profile.unlocked.length}/${ACHIEVEMENTS_LIST.length}`;
+            showModal('trophy-modal');
+        }
+
+        /* --- UI HELPERS --- */
+        function switchScreen(id) {
+            ['start-screen', 'setup-screen', 'workspace'].forEach(s => document.getElementById(s).classList.add('hidden'));
+            document.getElementById(id).classList.remove('hidden');
+        }
+        function showModal(id) { document.getElementById(id).classList.remove('hidden'); }
+        function closeModal(id) { document.getElementById(id).classList.add('hidden'); currentEditId = null; }
+        
+        function toggleDrawer() {
+            document.getElementById('mobile-drawer').classList.toggle('closed');
+        }
+    </script>
+</body>
+</html>
